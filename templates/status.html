@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Light Bars Status</title>
+    <style>
+        .status-tile {
+            width: 50px;
+            height: 50px;
+            margin: 5px;
+            display: inline-block;
+            border: 1px solid #000;
+            text-align: center;
+            line-height: 50px;
+            font-weight: bold;
+        }
+        .buzzer {
+            width: 30px;
+            height: 30px;
+            margin-top: 10px;
+        }
+        .flash {
+            animation: flash-animation 3s infinite;
+        }
+        @keyframes flash-animation {
+            10% { opacity: 1; }
+            50% { opacity: 0; }
+            100% { opacity: 1; }
+        }
+    </style>
+
+    <!-- Include the Font Awesome CSS -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+
+    <!-- Include the Socket.IO library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.1.2/socket.io.js"></script>
+    <script>
+        var socket = io.connect('http://' + document.domain + ':' + location.port);
+
+        socket.on('connect', function() {
+            console.log('Connected to the server via WebSocket');
+        });
+
+        socket.on('status_update', function(data) {
+            updateStatus(data.unit_color, data.unit_status, data.buzzer_pattern);
+        });
+
+        function updateStatus(unit_color, unit_status, buzzer_pattern) {
+            var statusTiles = document.querySelectorAll('.status-tile');
+            for (var i = 0; i < statusTiles.length; i++) {
+                statusTiles[i].style.backgroundColor = unit_color[i];
+                if (unit_status[i] === 2) {
+                    statusTiles[i].classList.add('flash');
+                } else {
+                    statusTiles[i].classList.remove('flash');
+                }
+            }
+
+            var buzzerIcon = document.querySelector('.buzzer');
+            if (buzzer_pattern !== 0) {
+                buzzerIcon.innerHTML = '<i class="fas fa-volume-high"></i>'; // Use the Font Awesome icon
+            } else {
+                buzzerIcon.innerHTML = ''; // Clear the icon
+            }
+        }
+    </script>
+</head>
+<body>
+    <h1>Light Bars Status</h1>
+
+    <div>
+        {% for color in unit_color %}
+            <div class="status-tile {% if unit_status[loop.index0] == 2 %}flash{% endif %}" style="background-color: {{ color }};"></div>
+        {% endfor %}
+    </div>
+
+    <div class="buzzer"></div>
+</body>
+</html>

@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulated Lightbars Viewer</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <link href='https://fonts.googleapis.com/css?family=Source+Sans+Pro' rel='stylesheet' type='text/css'>
+    <style>
+        body {
+            background-color: #32333C; /* Replace with your desired background color */
+            font-family: 'Source Sans Pro', sans-serif; /* Specify your preferred font */
+            margin: 0; /* remove default margin */
+            padding: 52px;
+        }
+
+       .top-bar {
+            background-color: #27282F; /* Set the background color of the top bar */
+            padding: 10px;
+            height: 45px;
+            text-align: left;
+            font-size: 10px;
+            position: fixed; /* Fix the top bar at the top */
+            width: 100%; /* Make the top bar full width */
+            top: 0; /* Position it at the top of the page */
+            left: 0;
+            z-index: 1; /* Ensure it's above other content */
+        } 
+
+       .top-bar h1 {
+            margin: 0; /* Remove margin for h1 element */
+            color: #fff; /* Set the color of the heading */
+            margin-left: 52px;
+            margin-top: 10px;
+        }
+
+        .top-bar i.fa-solid.fa-lightbulb.fa-fade {
+        position: absolute;
+        left: 17px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: #fff;
+        font-size: 25px;
+        }
+
+       .status-container {
+            padding-top: 40px; /* Add padding to prevent content from being covered by the top bar */
+        }
+
+       .device {
+            display: inline-block;
+            height: 120px;
+            width: 320px;
+            margin: 20px;
+            border: 1px solid #E17000;
+            border-radius: 8px;
+            padding: 10px;
+            margin-right: 10px;
+            margin-left:10px;
+            text-align: ceter;
+            vertical-align: top;
+            padding-bottom: 20px
+        }
+
+        .device h2 {
+            font-size: 14px; /* Set the desired font size here */
+            color: #fff;
+            padding-left: 12px;
+            align-items: center; /* Center-align items vertically */
+            
+        }
+        
+        .speaker-icon {
+            color: #E17000;
+            font-size: 24px;
+            margin-left: 10px;
+        }
+  
+        .lightbar-row {
+            display: flex; /* Display rows as flexible containers */
+            align-items: center; /* Center-align items vertically */
+            padding-left: 6px;
+        }
+
+        .color-tile {
+            width: 50px;
+            height: 50px;
+            margin: 5px;
+            display: inline-block;
+            border: 1px solid #32333C;
+            border-radius: 10px;
+            text-align: center;
+            line-height: 50px;
+            font-weight: bold;
+        }
+
+        .flash {
+            animation: flash-animation 3s infinite;
+        }
+
+        @keyframes flash-animation {
+            0% {
+                opacity: 1;
+            }
+            50% {
+                opacity: 0.25;
+            }
+            100% {
+                opacity: 1;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="top-bar">
+        <h1>  Simulated Lightbars</h1>
+        <i class="fa-solid fa-lightbulb fa-fade"></i> <!-- Traffic light icon -->
+        </div>
+
+    <div class="status-container" id="status-container"></div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.0.1/socket.io.js"></script>
+    <script>
+        var socket = io.connect('http://' + document.domain + ':' + location.port);
+
+        socket.on('connect', function() {
+            socket.emit('get_status');
+        });
+
+        socket.on('update_status', function(data) {
+            var statusContainer = document.getElementById('status-container');
+            statusContainer.innerHTML = '';  // Clear existing data
+
+            for (var app in data) {
+                var deviceContainer = document.createElement('div');
+                deviceContainer.className = 'device';
+
+                var heading = document.createElement('h2');
+                heading.textContent = app;
+                deviceContainer.appendChild(heading);
+
+                // Add speaker icon if the buzzer is on (Buzzer_Pattern is not 0)
+                if (data[app].Buzzer_Pattern !== 0) {
+                    var speakerIcon = document.createElement('i');
+                    speakerIcon.className = 'fas fa-volume-up speaker-icon';
+                    //speakerIcon.style.position = 'fixed';
+                    deviceContainer.appendChild(speakerIcon);
+                } else {
+                   // Add an empty line if there's no speaker
+                   var emptyLine = document.createElement('div');
+                   emptyLine.style.height = '25px'; // Set the desired height for the empty line
+                   heading.appendChild(emptyLine);
+                }
+                
+                var lightbarRow = document.createElement('div');
+                lightbarRow.className = 'lightbar-row';
+
+                for (var i = 0; i < data[app].Unit_Color.length; i++) {
+                    var colorTile = document.createElement('div');
+                    colorTile.className = 'color-tile';
+                    colorTile.style.backgroundColor = data[app].Unit_Color[i];
+
+                    if (data[app].Unit_Status[i] === 2) {
+                        colorTile.className += ' flash';
+
+                        var color = data[app].Unit_Color[i];
+                        colorTile.style.border = '3px solid ' + color;
+                        colorTile.style.boxShadow = '0 0 15px ' + color;
+                    }
+
+                    lightbarRow.appendChild(colorTile);
+                }
+
+                deviceContainer.appendChild(lightbarRow);
+                statusContainer.appendChild(deviceContainer);
+            }
+        });
+        
+        //periodically fetch updates every 5 sec
+        setInterval(function() {
+            socket.emit('get_status');
+        }, 5000); 
+           
+    </script>
+</body>
+</html>
